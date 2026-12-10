@@ -1,4 +1,4 @@
-import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=7";
+import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=8";
 
 function createPerspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2);
@@ -128,6 +128,7 @@ export class RelightEngine {
     this._nextStormBolt = 2.6;
     this._raf = null;
 
+    this.renderSizeOverride = null;
     this.resize();
     window.addEventListener("resize", () => this.resize());
   }
@@ -304,10 +305,17 @@ export class RelightEngine {
     if (nImg) this.textures.normal = this._createTextureFromImage(nImg);
   }
 
+  // Fixed drawing-buffer size (e.g. 1920x1080 while recording) independent of the window;
+  // pass null to follow the window again.
+  setRenderSize(size) {
+    this.renderSizeOverride = size;
+    this.resize();
+  }
+
   resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.floor(window.innerWidth * dpr);
-    const h = Math.floor(window.innerHeight * dpr);
+    const w = this.renderSizeOverride?.width ?? Math.floor(window.innerWidth * dpr);
+    const h = this.renderSizeOverride?.height ?? Math.floor(window.innerHeight * dpr);
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;

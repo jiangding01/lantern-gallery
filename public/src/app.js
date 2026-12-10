@@ -1,4 +1,4 @@
-import { RelightEngine } from "./engine.js?v=7";
+import { RelightEngine } from "./engine.js?v=8";
 
 const ARTWORKS = [
   {
@@ -94,6 +94,7 @@ let recorder = null;
 let recordedChunks = [];
 let recordTimer = null;
 let recordStartTs = 0;
+let recordStarting = false; // guards double-clicks while artworks preload
 
 // Build Minimal Underline Artwork Tabs
 ARTWORKS.forEach((art, idx) => {
@@ -455,12 +456,37 @@ function pickSupportedMime() {
   return "";
 }
 
+function restoreRenderSize() {
+  engine.setRenderSize(null);
+  document.body.classList.remove("recording-fixed");
+}
+
 async function startRecording() {
   if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
     alert("当前浏览器不支持 Canvas 直接录制，请使用 Chrome / Edge 或系统录屏。");
     return;
   }
-  await ensureAllPreloaded();
+  if (recordStarting) return;
+  recordStarting = true;
+  try {
+    await ensureAllPreloaded();
+    // Record a standard 16:9 1080p frame whatever the window size or DPR (the preview letterboxes)
+    engine.setRenderSize({ width: 1920, height: 1080 });
+    document.body.classList.add("recording-fixed");
+    beginRecorder();
+  } catch (err) {
+    // A failed start must not leave the canvas stuck at the fixed recording size
+    console.error("Recording failed to start", err);
+    restoreRenderSize();
+    recorder = null;
+    return;
+  } finally {
+    recordStarting = false;
+  }
+  await startCinema("reel", false);
+}
+
+function beginRecorder() {
   const mimeType = pickSupportedMime();
   const stream = canvas.captureStream(60);
   recordedChunks = [];
@@ -473,6 +499,7 @@ async function startRecording() {
     if (e.data && e.data.size > 0) recordedChunks.push(e.data);
   };
   recorder.onstop = () => {
+    restoreRenderSize();
     clearInterval(recordTimer);
     recordTimer = null;
     btnRecord.classList.remove("recording");
@@ -495,8 +522,6 @@ async function startRecording() {
     const sec = Math.floor((Date.now() - recordStartTs) / 1000);
     btnRecord.querySelector(".label").textContent = `${String(sec).padStart(2, "0")}s`;
   }, 300);
-
-  await startCinema("reel", false);
 }
 
 function stopRecording() {

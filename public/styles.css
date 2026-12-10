@@ -90,6 +90,12 @@ body {
   cursor: crosshair;
 }
 
+/* Recording renders a fixed 1920x1080 buffer: letterbox it instead of stretching */
+body.recording-fixed #gl-canvas {
+  object-fit: contain;
+  background: #000;
+}
+
 #gl-canvas.dragging {
   cursor: grabbing;
 }
