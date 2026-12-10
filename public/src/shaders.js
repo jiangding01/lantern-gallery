@@ -67,8 +67,12 @@ void main() {
   // pixel magnifies the image along the most-stretched direction (1 = not stretched).
   vStretch = 1.0;
   if (uIsPoints == 1) {
+    // Size the sprite relative to the on-screen spacing of the 320x180 point grid (one row is
+    // 2/180 world units), so the cloud keeps the same density at any canvas resolution or DPR.
+    // A fixed pixel size covered only ~10% of a 2x-DPR canvas and recorded almost black.
     float dist = max(0.8, -viewPos.z);
-    gl_PointSize = clamp((uPointSize * 2.55) / dist, 1.6, 10.5);
+    float rowSpacingPx = uProj[1][1] * uResolution.y / (180.0 * dist);
+    gl_PointSize = clamp(uPointSize * 0.21 * rowSpacingPx, 1.0, 64.0);
   } else {
     vec2 h = vec2(1.0 / 640.0, 1.0 / 360.0);
     vec2 uvL = vec2(max(aUv.x - h.x, 0.0), aUv.y);
