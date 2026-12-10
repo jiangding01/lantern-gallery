@@ -11,11 +11,13 @@ uniform float uDepthScale;
 uniform float uAspect;
 uniform float uPointSize;
 uniform int uIsPoints;
+uniform vec2 uResolution;
 
 out vec2 vUv;
 out vec3 vWorldPos;
 out float vDepth;
 out float vEdgeFade;
+out float vStretch;
 
 // 5-tap smooth depth sampling to eliminate sharp vertex spikes.
 // The tap radius is a fixed UV distance (one 320×180 cell), independent of mesh density,
@@ -30,33 +32,83 @@ float sampleSmoothDepth(vec2 uv) {
   return c * 0.44 + (l + r + u + d) * 0.14;
 }
 
+// Displaced surface point for a UV. Looking-Glass portal edge pinning: gently anchor the outer
+// 4% border toward Z=0 so foreground pillars/objects never curl the frame silhouette like warped paper.
+vec3 surfacePos(vec2 uv, float depth) {
+  float edgeDist = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+  float edgePin = smoothstep(0.0, 0.048, edgeDist);
+  return vec3((uv.x - 0.5) * 2.0 * uAspect, (0.5 - uv.y) * 2.0, (depth - 0.44) * uDepthScale * mix(0.18, 1.0, edgePin));
+}
+
+vec2 toPixels(mat4 viewProj, vec3 p) {
+  vec4 clip = viewProj * vec4(p, 1.0);
+  return clip.xy / max(clip.w, 1e-3) * 0.5 * uResolution;
+}
+
 void main() {
   vUv = aUv;
   float depth = sampleSmoothDepth(aUv);
   vDepth = depth;
 
-  // Looking-Glass portal edge pinning: gently anchor outer 4% border toward Z=0
-  // so foreground pillars/objects never curl the frame silhouette like warped paper
   float edgeDist = min(min(aUv.x, 1.0 - aUv.x), min(aUv.y, 1.0 - aUv.y));
-  float edgePin = smoothstep(0.0, 0.048, edgeDist);
   vEdgeFade = smoothstep(0.0, 0.032, edgeDist);
 
-  float width = 2.0 * uAspect;
-  float height = 2.0;
-
-  float x = (aUv.x - 0.5) * width;
-  float y = (0.5 - aUv.y) * height;
-  float z = (depth - 0.44) * uDepthScale * mix(0.18, 1.0, edgePin);
-
-  vec3 worldPos = vec3(x, y, z);
+  vec3 worldPos = surfacePos(aUv, depth);
   vWorldPos = worldPos;
 
   vec4 viewPos = uView * vec4(worldPos, 1.0);
   gl_Position = uProj * viewPos;
 
+  // Rubber-sheet stretch, measured per vertex so the fragment ramps interpolate smoothly across
+  // triangles (a per-fragment dFdx/dFdy measure is constant per triangle, which made the gap
+  // shading change in mesh-grid blocks: the jagged "straight cut" edges). Differences over one
+  // 640x360 mesh cell give the screen-space Jacobian d(pixel)/d(worldXY); its largest
+  // singular value, relative to a camera-facing flat plane at the same distance, is how much a
+  // pixel magnifies the image along the most-stretched direction (1 = not stretched).
+  vStretch = 1.0;
   if (uIsPoints == 1) {
     float dist = max(0.8, -viewPos.z);
     gl_PointSize = clamp((uPointSize * 2.55) / dist, 1.6, 10.5);
+  } else {
+    vec2 h = vec2(1.0 / 640.0, 1.0 / 360.0);
+    vec2 uvL = vec2(max(aUv.x - h.x, 0.0), aUv.y);
+    vec2 uvR = vec2(min(aUv.x + h.x, 1.0), aUv.y);
+    vec2 uvU = vec2(aUv.x, max(aUv.y - h.y, 0.0));
+    vec2 uvD = vec2(aUv.x, min(aUv.y + h.y, 1.0));
+    vec3 pL = surfacePos(uvL, sampleSmoothDepth(uvL));
+    vec3 pR = surfacePos(uvR, sampleSmoothDepth(uvR));
+    vec3 pU = surfacePos(uvU, sampleSmoothDepth(uvU));
+    vec3 pD = surfacePos(uvD, sampleSmoothDepth(uvD));
+    mat4 viewProj = uProj * uView;
+    vec4 clipC = viewProj * vec4(worldPos, 1.0);
+    vec2 cPx = clipC.xy / max(clipC.w, 1e-3) * 0.5 * uResolution;
+    vec2 aR = (toPixels(viewProj, pR) - cPx) / max(pR.x - worldPos.x, 1e-6);
+    vec2 aL = (cPx - toPixels(viewProj, pL)) / max(worldPos.x - pL.x, 1e-6);
+    vec2 bU = (toPixels(viewProj, pU) - cPx) / max(pU.y - worldPos.y, 1e-6);
+    vec2 bD = (cPx - toPixels(viewProj, pD)) / max(worldPos.y - pD.y, 1e-6);
+    // Screen direction of world +X / +Y on the undisplaced plane here (derivative of the
+    // perspective divide, up to the positive factor 1/w^2), scaled to pixels like the differences.
+    vec2 eX = (viewProj[0].xy * clipC.w - clipC.xy * viewProj[0].w) * uResolution;
+    vec2 eY = (viewProj[1].xy * clipC.w - clipC.xy * viewProj[1].w) * uResolution;
+    // A one-sided difference counts only if that neighbour exists (not clamped at the border) and
+    // the cell is not folded over: on the occluding side of a figure the cliff cell projects
+    // backwards (hidden behind the figure), and its large reading must not leak onto the visible
+    // silhouette as a dark halo. Of the valid sides take the steeper one: a central difference
+    // would average the cliff cell with its flat neighbour and under-read the sheet.
+    bool okR = uvR.x > aUv.x && dot(aR, eX) > 0.0;
+    bool okL = uvL.x < aUv.x && dot(aL, eX) > 0.0;
+    bool okU = uvU.y < aUv.y && dot(bU, eY) > 0.0;
+    bool okD = uvD.y > aUv.y && dot(bD, eY) > 0.0;
+    vec2 a = okR && (!okL || dot(aR, aR) > dot(aL, aL)) ? aR : (okL ? aL : vec2(0.0));
+    vec2 b = okU && (!okD || dot(bU, bU) > dot(bD, bD)) ? bU : (okD ? bD : vec2(0.0));
+    // Largest singular value of [a b], written without the t*t - 4*det*det cancellation (with
+    // w >= 1e-3 every term stays well inside float range); the result is capped below.
+    float aa = dot(a, a);
+    float bb = dot(b, b);
+    float ab = dot(a, b);
+    float sMax = sqrt(0.5 * (aa + bb + sqrt((aa - bb) * (aa - bb) + 4.0 * ab * ab)));
+    float nominalPxPerWorld = uProj[1][1] * uResolution.y / (2.0 * max(-viewPos.z, 1e-3));
+    vStretch = min(sMax / max(nominalPxPerWorld, 1e-6), 64.0);
   }
 }
 `;
@@ -69,6 +121,7 @@ in vec2 vUv;
 in vec3 vWorldPos;
 in float vDepth;
 in float vEdgeFade;
+in float vStretch;
 
 uniform sampler2D uColorMap;
 uniform sampler2D uDepthMap;
@@ -292,24 +345,12 @@ void main() {
   // Per-pixel depth gradient: only meaningful for point sprites (discard flying pixels below)
   float stretchGrad = length(vec2(dFdx(vDepth), dFdy(vDepth)));
 
-  // Anti-stretch "rubber sheet" suppression.
-  // Triangles bridging a depth discontinuity (e.g. foreground pillar -> background) smear a
-  // few texels over many pixels. Measure that directly: world XY is linear in UV, so the
-  // smallest singular value of d(worldXY)/d(pixel) is how much image content one pixel covers
-  // along the most-magnified direction. Compare it with a camera-facing flat plane at the same
-  // distance. Steep facets seen edge-on are compressed (stretch < 1) and stay untouched, which
-  // avoids darkening fine relief and the jagged grid-stepped edges a steepness test produces.
-  // (A per-pixel depth gradient can't do this: the wider a sheet, the smaller its gradient.)
-  vec2 jx = dFdx(vWorldPos.xy);
-  vec2 jy = dFdy(vWorldPos.xy);
-  float jT = dot(jx, jx) + dot(jy, jy);
-  float jD = abs(jx.x * jy.y - jx.y * jy.x);
-  float sMax = sqrt(0.5 * (jT + sqrt(max(jT * jT - 4.0 * jD * jD, 0.0))));
-  float sMin = jD / max(sMax, 1e-7);
-  float nominalPerPx = 2.0 * length(uCamPos - vWorldPos) / (uProj[1][1] * max(uResolution.y, 1.0));
-  float stretch = nominalPerPx / max(sMin, 1e-7);
-  // Point sprites have constant varyings (derivatives are zero or undefined after the sprite
-  // discard), so they skip all three ramps. Select rather than multiply: 0 * NaN is still NaN.
+  // Anti-stretch "rubber sheet" suppression. Triangles bridging a depth discontinuity
+  // (e.g. foreground pillar -> background) smear a few texels over many pixels. vStretch is that
+  // magnification, measured per vertex in the vertex shader and interpolated, so the ramps below
+  // fade smoothly across facets instead of switching in mesh-grid blocks.
+  float stretch = vStretch;
+  // Point sprites skip all three ramps (their gaps are handled by the stretchGrad discard below).
   bool isPts = uIsPoints == 1;
   // Smear removal kicks in early so the dimming ramp never shows half-blended streaks
   float blurMix = isPts ? 0.0 : smoothstep(1.6, 2.8, stretch);
@@ -320,8 +361,6 @@ void main() {
 
   // Soft gap instead of a black hole: on stretched facets swap the smeared texels for a heavily
   // mip-blurred colour (no streak detail left), flatten the normal map and dim only moderately.
-  // Facet boundaries still follow the mesh grid, but with low contrast small notches around
-  // figures no longer read as jagged black holes.
   vec3 srgbAlbedo = texture(uColorMap, vUv).rgb;
   vec3 rawNormal = texture(uNormalMap, vUv).rgb;   // kept unblended for the Normal X-Ray panel
   vec3 shadeNormal = rawNormal;
@@ -346,6 +385,10 @@ void main() {
   vec3 nDepth;
   float cavityAO;
   computeDepthNormalAndAO(vUv, depth, nDepth, cavityAO);
+  // The sharp depth map steps right across a gap facet, so its normal and crevice AO swing
+  // wildly there and light the smeared facet into bright/dark ribbons: flatten them with the albedo.
+  nDepth = normalize(mix(nDepth, vec3(0.0, 0.0, 1.0), blurMix));
+  cavityAO = mix(cavityAO, 0.75, blurMix);
 
   vec3 N = normalize(vec3(nTex.xy + nDepth.xy * 0.34, max(0.15, nTex.z)));
   vec3 V = normalize(uCamPos - vWorldPos);

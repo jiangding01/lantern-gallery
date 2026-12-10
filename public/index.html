@@ -17,7 +17,10 @@
   <meta name="twitter:title" content="提灯夜游 · LANTERN 3D | 单图 3D 实时重打光画廊" />
   <meta name="twitter:description" content="单张 2D 静图 + Depth & Normal Map，WebGL2 实时重打光与 3D 深度环绕。" />
   <meta name="twitter:image" content="https://lantern.xxcode.cc/og-cover.jpg?v=2" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090d'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23f2c166' fill-opacity='0.22'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f2c166'/%3E%3C/svg%3E" />
+  <!-- Lantern icon: SVG for modern browsers, 32px PNG fallback, 180px full-bleed home-screen icon (scripts/icons/) -->
+  <link rel="icon" href="./favicon-32.png?v=1" sizes="32x32" type="image/png" />
+  <link rel="icon" href="./favicon.svg?v=1" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=1" />
   <!-- Self-hosted OFL font subsets (see scripts/subset_fonts.py); no third-party font CDN -->
   <link rel="preload" href="./fonts/lxgw-wenkai-regular.woff2?v=1" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="./fonts/lxgw-wenkai-medium.woff2?v=1" as="font" type="font/woff2" crossorigin />
@@ -248,6 +251,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="./src/app.js?v=6"></script>
+  <script type="module" src="./src/app.js?v=7"></script>
 </body>
 </html>

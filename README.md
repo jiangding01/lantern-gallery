@@ -60,6 +60,12 @@ python3 scripts/subset_fonts.py --src-dir ~/Downloads/fonts
 
 再把 `public/styles.css` 里字体 URL 的 `?v=` 加 1（`/fonts/*` 是一年期 immutable 缓存）。
 
+## 网站图标
+
+- `public/favicon.svg`：浏览器标签页图标（源文件）。
+- `public/favicon-32.png`、`public/apple-touch-icon.png`：分别由 `favicon.svg` 和 `scripts/icons/apple-touch-icon.svg` 导出，尺寸为 32×32 和 180×180。
+- 修改图标后重新导出 PNG：在任意页面的浏览器控制台里，用 `new Image()` 加载 SVG，画到宽高分别为 32 和 180 的 `<canvas>` 上（`drawImage(img, 0, 0, size, size)`），再用 `canvas.toDataURL('image/png')` 导出保存。最后把 `index.html` 里三条图标链接的 `?v=` 都加 1。
+
 ## License
 
 代码：[MIT](LICENSE)。字体：各自的 SIL OFL 1.1，见 `public/fonts/OFL-*.txt`。

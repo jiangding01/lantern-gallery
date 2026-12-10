@@ -1,4 +1,4 @@
-import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=6";
+import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=7";
 
 function createPerspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2);
@@ -325,8 +325,10 @@ export class RelightEngine {
 
   orbitDelta(dx, dy) {
     if (this.cinema.active) return;
-    this.cam.targetYaw = Math.max(-0.82, Math.min(0.82, this.cam.targetYaw - dx * 0.0045));
-    this.cam.targetPitch = Math.max(-0.52, Math.min(0.52, this.cam.targetPitch + dy * 0.0045));
+    // About ±35° / ±22°: past this the single image has little real surface left to show and the
+    // occlusion gaps behind foreground figures dominate the frame
+    this.cam.targetYaw = Math.max(-0.61, Math.min(0.61, this.cam.targetYaw - dx * 0.0045));
+    this.cam.targetPitch = Math.max(-0.38, Math.min(0.38, this.cam.targetPitch + dy * 0.0045));
   }
 
   zoomDelta(deltaY) {
