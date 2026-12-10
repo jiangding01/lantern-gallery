@@ -146,6 +146,7 @@ uniform float uSplitX;
 uniform float uLightning;
 uniform float uFade;       // 0..1 cinematic scene transition fade
 uniform float uDustStyle;  // 0: warm floating dust, 1: fine night mist/rain glints
+uniform vec3 uTouch;       // portrait reel "finger" ring: xy = pixel position, z = opacity (0 = off)
 
 uniform int uPreset;       // 0: lantern, 1: cyber, 2: daylight, 3: storm
 uniform int uRevealMode;   // 0: off, 1: orig, 2: depth, 3: normal, 4: quad-strip
@@ -555,6 +556,17 @@ void main() {
     float dMin = min(abs(screenX - 0.25), min(abs(screenX - 0.50), abs(screenX - 0.75)));
     float line = smoothstep(0.0016, 0.0, dMin);
     outCol = mix(outCol, vec3(0.95, 0.80, 0.48), line * 0.88);
+  }
+
+  // Portrait reel: a fingertip ring where the light is, so phone viewers read it as touch-driven
+  if (uTouch.z > 0.001) {
+    float R = uResolution.y * 0.028;
+    float d = length(gl_FragCoord.xy - uTouch.xy);
+    float ring = smoothstep(R * 0.11, R * 0.03, abs(d - R));
+    float fill = smoothstep(R, R * 0.55, d) * 0.14;
+    float halo = exp(-max(d - R, 0.0) / (R * 0.45)) * 0.16 * step(R, d);
+    outCol = mix(outCol, vec3(1.0, 0.98, 0.95), clamp((ring * 0.82 + fill) * uTouch.z, 0.0, 1.0));
+    outCol += vec3(1.0, 0.93, 0.82) * halo * uTouch.z;
   }
 
   // Smooth Looking-Glass edge feathering into obsidian canvas background (#07080b)
