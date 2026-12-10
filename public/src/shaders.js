@@ -73,6 +73,7 @@ uniform sampler2D uDepthMap;
 uniform sampler2D uNormalMap;
 
 uniform vec2 uResolution;
+uniform mat4 uProj;
 uniform vec3 uCamPos;
 uniform vec2 uLightUv;
 uniform float uTime;
@@ -291,9 +292,28 @@ void main() {
   float depth = texture(uDepthMap, vUv).r;
   vec3 rawNormal = texture(uNormalMap, vUv).rgb;
 
-  // Anti-stretch silhouette suppression: softly darken steep depth-discontinuity triangles when orbited
+  // Per-pixel depth gradient: only meaningful for point sprites (discard flying pixels below)
   float stretchGrad = length(vec2(dFdx(vDepth), dFdy(vDepth)));
-  float stretchMask = 1.0 - smoothstep(0.035, 0.11, stretchGrad) * 0.72;
+
+  // Anti-stretch "rubber sheet" suppression.
+  // Triangles bridging a depth discontinuity (e.g. foreground pillar -> background) smear a
+  // few texels over many pixels. Measure that directly: world XY is linear in UV, so the
+  // smallest singular value of d(worldXY)/d(pixel) is how much image content one pixel covers
+  // along the most-magnified direction. Compare it with a camera-facing flat plane at the same
+  // distance. Steep facets seen edge-on are compressed (stretch < 1) and stay untouched, which
+  // avoids darkening fine relief and the jagged grid-stepped edges a steepness test produces.
+  // (A per-pixel depth gradient can't do this: the wider a sheet, the smaller its gradient.)
+  vec2 jx = dFdx(vWorldPos.xy);
+  vec2 jy = dFdy(vWorldPos.xy);
+  float jT = dot(jx, jx) + dot(jy, jy);
+  float jD = abs(jx.x * jy.y - jx.y * jy.x);
+  float sMax = sqrt(0.5 * (jT + sqrt(max(jT * jT - 4.0 * jD * jD, 0.0))));
+  float sMin = jD / max(sMax, 1e-7);
+  float nominalPerPx = 2.0 * length(uCamPos - vWorldPos) / (uProj[1][1] * max(uResolution.y, 1.0));
+  float stretch = nominalPerPx / max(sMin, 1e-7);
+  float sheet = smoothstep(1.8, 3.6, stretch);
+  // Point sprites have constant varyings (zero derivatives); they use the stretchGrad discard instead
+  float stretchMask = uIsPoints == 1 ? 1.0 : mix(1.0, 0.05, sheet);
 
   // Decode tangent-space normal
   vec3 nTex = rawNormal * 2.0 - 1.0;
@@ -438,7 +458,9 @@ void main() {
   if (uRevealMode >= 1 && uRevealMode <= 3) {
     if (screenX > uSplitX) {
       if (uRevealMode == 1) {
-        outCol = srgbAlbedo;
+        // Unlit albedo bypasses the lit-path mask; smooth depth/normal ramps look
+        // better unmasked (masking them exposes the mesh grid as jagged dark steps)
+        outCol = srgbAlbedo * stretchMask;
       } else if (uRevealMode == 2) {
         outCol = depthColorRamp(depth);
       } else {
@@ -453,7 +475,7 @@ void main() {
     outCol += seamCol * seamGlow;
   } else if (uRevealMode == 4) {
     if (screenX < 0.25) {
-      outCol = srgbAlbedo;
+      outCol = srgbAlbedo * stretchMask;
     } else if (screenX < 0.50) {
       outCol = depthColorRamp(depth);
     } else if (screenX < 0.75) {

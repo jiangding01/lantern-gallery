@@ -12,9 +12,54 @@
   --ink-primary: #f2efe8;
   --ink-secondary: #a7a399;
   --ink-muted: #6c6a64;
-  --font-serif: "Noto Serif SC", "Cormorant Garamond", Georgia, serif;
-  --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* Display: self-hosted LXGW WenKai subset (titles, artwork names, captions) */
+  --font-display: "LXGW WenKai", "Kaiti SC", "STKaiti", "KaiTi", serif;
+  /* Latin display accent: self-hosted Cormorant Garamond subset */
+  --font-latin: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  /* UI text: native system stacks, zero download */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+/* Self-hosted OFL web fonts, subset by scripts/subset_fonts.py (bump ?v= after re-subsetting) */
+@font-face {
+  font-family: "LXGW WenKai";
+  src: url("./fonts/lxgw-wenkai-regular.woff2?v=1") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "LXGW WenKai";
+  src: url("./fonts/lxgw-wenkai-medium.woff2?v=1") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("./fonts/cormorant-garamond-semibold.woff2?v=1") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/jetbrains-mono-regular.woff2?v=1") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./fonts/jetbrains-mono-medium.woff2?v=1") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
 }
 
 * {
@@ -250,10 +295,10 @@ body.hud-hidden .artwork-plaque {
 }
 
 .brand-name {
-  font-family: var(--font-serif);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   color: var(--ink-primary);
 }
 
@@ -264,8 +309,8 @@ body.hud-hidden .artwork-plaque {
 }
 
 .brand-en {
-  font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 12.5px;
+  font-family: var(--font-latin);
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.2em;
   color: var(--gold);
@@ -290,10 +335,10 @@ body.hud-hidden .artwork-plaque {
   border-radius: 8px;
   background: transparent;
   color: var(--ink-secondary);
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.03em;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   cursor: pointer;
   white-space: nowrap;
   transition: color 0.18s ease, background-color 0.18s ease;
@@ -492,18 +537,29 @@ body.hud-hidden .reveal-badge {
 
 /* Museum Plaque Caption (Subtle archival note above bottom dock) */
 .artwork-plaque {
+  /* left/right + auto margins (not left:50% + translate): a fixed box at left:50%
+     only gets half the viewport as shrink-to-fit width and truncates early */
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   bottom: 94px;
-  transform: translateX(-50%);
   z-index: 16;
-  max-width: 90vw;
+  max-width: calc(100vw - 48px);
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(7, 8, 11, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  backdrop-filter: blur(10px) saturate(1.2);
   text-align: center;
-  font-family: var(--font-serif);
-  font-size: 12.5px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.5;
   letter-spacing: 0.06em;
-  color: rgba(242, 239, 232, 0.62);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+  color: rgba(242, 239, 232, 0.86);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
@@ -512,10 +568,13 @@ body.hud-hidden .reveal-badge {
 
 /* Bottom Refined Control Dock */
 .hud-bottom {
+  /* Centered via left/right + auto margins so fit-content can use the full viewport
+     width (left:50% capped it at half and forced the utility buttons onto a 2nd row) */
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   bottom: 14px;
-  transform: translateX(-50%);
   z-index: 20;
   width: fit-content;
   max-width: calc(100vw - 28px);
@@ -530,10 +589,6 @@ body.hud-hidden .reveal-badge {
   gap: 6px;
 }
 
-body.hud-hidden .hud-bottom {
-  transform: translate(-50%, 18px);
-}
-
 .dock-row {
   display: flex;
   align-items: center;
@@ -546,6 +601,17 @@ body.hud-hidden .hud-bottom {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+}
+
+/* Tiny caption naming each control group (光影 / 形态 / 揭秘) */
+.group-label {
+  margin: 0 4px 0 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: rgba(167, 163, 153, 0.72);
+  white-space: nowrap;
+  user-select: none;
 }
 
 .dock-sep {
@@ -662,15 +728,29 @@ body.hud-hidden .hud-bottom {
 }
 
 .dock-hint {
-  font-size: 10.5px;
-  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
   text-align: center;
   letter-spacing: 0.03em;
+  opacity: 0.85;
   transition: opacity 0.4s ease;
 }
 
 .dock-hint.faded {
-  opacity: 0.48;
+  opacity: 0.5;
+}
+
+/* Visible keyboard focus for every control (mouse clicks stay ring-free) */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid rgba(235, 192, 109, 0.85);
+  outline-offset: 2px;
+}
+
+.seg-btn:focus-visible,
+.artwork-tab:focus-visible {
+  outline-offset: 0;
 }
 
 kbd {
@@ -678,7 +758,7 @@ kbd {
   padding: 0 4px;
   margin: 0 1px;
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 10px;
   color: var(--ink-secondary);
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.11);
@@ -718,7 +798,7 @@ kbd {
 }
 
 .dialog-header h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 16.5px;
   font-weight: 600;
   margin-bottom: 4px;
@@ -849,18 +929,45 @@ kbd {
   }
   .artwork-tab {
     padding: 6px 10px;
-    font-size: 11.5px;
+    font-size: 13px;
   }
   .artwork-plaque {
     display: none;
   }
   .dock-sep,
-  .dock-hint {
+  .dock-hint,
+  .group-label {
     display: none;
   }
+  /* Compact dock: two rows (lighting + form / reveal + utilities) with touch-sized buttons */
+  .hud-bottom {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 20px);
+    padding: 6px 8px;
+    border-radius: 14px;
+  }
+  .dock-row {
+    gap: 4px 6px;
+  }
   .seg-btn {
+    height: 34px;
     padding: 0 8px;
-    font-size: 11.5px;
+    font-size: 12px;
+  }
+  #light-presets .ic {
+    display: none;
+  }
+  /* Tune panel becomes a scrollable drawer instead of pushing the dock up the screen */
+  .tune-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+    max-height: 38vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .slider-item {
+    min-width: 0;
   }
   .quad-labels span {
     font-size: 8.5px;
