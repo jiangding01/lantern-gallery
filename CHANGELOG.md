@@ -5,7 +5,18 @@
 
 ## [未发布]
 
-分支 `fix/edge-gap-soften`。
+分支 `feat/favicon`。
+
+### 改进
+
+- **全新网站图标**：原来的图标只是深色方块里的一个金点，现在改为金色灯笼剪影，中心带一点暖光，对应站名「提灯夜游」。
+  - `favicon.svg` 给现代浏览器用，`favicon-32.png` 给不支持 SVG 图标的浏览器兜底。
+  - 新增 180×180 的 `apple-touch-icon.png`：iPhone 把网页添加到主屏幕时显示这个图标，之前没有这个文件，会用页面截图代替。
+  - 图标源文件在 `public/favicon.svg` 和 `scripts/icons/apple-touch-icon.svg`。
+
+## 2026-12-10 · PR #2（已上线）
+
+对应 [PR #2](https://github.com/jiangding01/lantern-gallery/pull/2)。
 
 ### 修复
 
