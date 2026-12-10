@@ -1,4 +1,4 @@
-import { RelightEngine } from "./engine.js?v=6";
+import { RelightEngine } from "./engine.js?v=7";
 
 const ARTWORKS = [
   {
