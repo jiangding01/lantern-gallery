@@ -17,7 +17,9 @@ out vec3 vWorldPos;
 out float vDepth;
 out float vEdgeFade;
 
-// 5-tap smooth depth sampling to eliminate sharp vertex spikes
+// 5-tap smooth depth sampling to eliminate sharp vertex spikes.
+// The tap radius is a fixed UV distance (one 320×180 cell), independent of mesh density,
+// so the 640×360 relief mesh and the 320×180 point cloud displace along the same smoothed field.
 float sampleSmoothDepth(vec2 uv) {
   vec2 texel = vec2(1.0 / 320.0, 1.0 / 180.0);
   float c = texture(uDepthMap, uv).r;
@@ -306,14 +308,15 @@ void main() {
   float sMin = jD / max(sMax, 1e-7);
   float nominalPerPx = 2.0 * length(uCamPos - vWorldPos) / (uProj[1][1] * max(uResolution.y, 1.0));
   float stretch = nominalPerPx / max(sMin, 1e-7);
-  // Point sprites have constant varyings (zero derivatives); they use the stretchGrad discard instead
-  float pointsOff = uIsPoints == 1 ? 0.0 : 1.0;
+  // Point sprites have constant varyings (derivatives are zero or undefined after the sprite
+  // discard), so they skip all three ramps. Select rather than multiply: 0 * NaN is still NaN.
+  bool isPts = uIsPoints == 1;
   // Smear removal kicks in early so the dimming ramp never shows half-blended streaks
-  float blurMix = pointsOff * smoothstep(1.6, 2.8, stretch);
-  float sheet = pointsOff * smoothstep(1.8, 4.0, stretch);
+  float blurMix = isPts ? 0.0 : smoothstep(1.6, 2.8, stretch);
+  float sheet = isPts ? 0.0 : smoothstep(1.8, 4.0, stretch);
   // Wide sheets (a whole pillar-to-wall gap, measured stretch mostly 6-20x) are real occlusion
   // holes: keep them in shadow. Notches around figures mostly measure 1.6-4x and stay soft.
-  float deepGap = pointsOff * smoothstep(4.0, 7.0, stretch);
+  float deepGap = isPts ? 0.0 : smoothstep(4.0, 7.0, stretch);
 
   // Soft gap instead of a black hole: on stretched facets swap the smeared texels for a heavily
   // mip-blurred colour (no streak detail left), flatten the normal map and dim only moderately.
@@ -323,7 +326,10 @@ void main() {
   vec3 rawNormal = texture(uNormalMap, vUv).rgb;   // kept unblended for the Normal X-Ray panel
   vec3 shadeNormal = rawNormal;
   if (blurMix > 0.0) {
-    vec3 gapColor = textureLod(uColorMap, vUv, 5.0).rgb;
+    // Mip level whose width is ~60 texels (level 5 of the 1920-wide gallery maps), so the blur
+    // radius stays the same for uploaded images of any resolution
+    float gapLod = max(0.0, log2(float(textureSize(uColorMap, 0).x) / 60.0));
+    vec3 gapColor = textureLod(uColorMap, vUv, gapLod).rgb;
     srgbAlbedo = mix(srgbAlbedo, gapColor, blurMix);
     shadeNormal = mix(rawNormal, vec3(0.5, 0.5, 1.0), blurMix);
   }
@@ -474,8 +480,8 @@ void main() {
   if (uRevealMode >= 1 && uRevealMode <= 3) {
     if (screenX > uSplitX) {
       if (uRevealMode == 1) {
-        // Unlit albedo bypasses the lit-path mask; smooth depth/normal ramps look
-        // better unmasked (masking them exposes the mesh grid as jagged dark steps)
+        // Unlit albedo carries the same gap treatment as the lit path (blurred colour + dimming);
+        // smooth depth/normal ramps stay unmasked (masking exposes the mesh grid as dark steps)
         outCol = srgbAlbedo * stretchMask;
       } else if (uRevealMode == 2) {
         outCol = depthColorRamp(depth);
