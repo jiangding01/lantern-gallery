@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lantern-gallery",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    {
+      "pattern": "lantern.xxcode.cc",
+      "custom_domain": true
+    }
+  ]
+}

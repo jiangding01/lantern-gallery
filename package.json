@@ -1,0 +1,10 @@
+{
+  "name": "lantern-gallery",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Single-image 3D real-time relighting gallery powered by WebGL2, Depth Map, and Normal Map",
+  "scripts": {
+    "dev": "python3 -m http.server 8188 --directory public",
+    "deploy": "npx wrangler deploy"
+  }
+}
