@@ -1,4 +1,4 @@
-import { RelightEngine } from "./engine.js?v=3";
+import { RelightEngine } from "./engine.js?v=4";
 
 const ARTWORKS = [
   {
@@ -112,7 +112,7 @@ function syncBottomOverlaysPosition() {
   if (artworkPlaque) {
     artworkPlaque.style.bottom = `${baseAboveDock}px`;
   }
-  const quadOffset = baseAboveDock + (artworkPlaque && getComputedStyle(artworkPlaque).display !== "none" ? 26 : 6);
+  const quadOffset = baseAboveDock + (artworkPlaque && getComputedStyle(artworkPlaque).display !== "none" ? artworkPlaque.offsetHeight + 8 : 6);
   quadLabels.style.bottom = `${quadOffset}px`;
 }
 

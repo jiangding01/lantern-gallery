@@ -1,4 +1,4 @@
-import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=3";
+import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=4";
 
 function createPerspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2);

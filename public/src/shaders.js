@@ -291,9 +291,17 @@ void main() {
   float depth = texture(uDepthMap, vUv).r;
   vec3 rawNormal = texture(uNormalMap, vUv).rgb;
 
-  // Anti-stretch silhouette suppression: softly darken steep depth-discontinuity triangles when orbited
+  // Per-pixel depth gradient: only meaningful for point sprites (discard flying pixels below)
   float stretchGrad = length(vec2(dFdx(vDepth), dFdy(vDepth)));
-  float stretchMask = 1.0 - smoothstep(0.035, 0.11, stretchGrad) * 0.72;
+
+  // Anti-stretch "rubber sheet" suppression: use the true facet normal of the displaced mesh.
+  // Triangles bridging a depth discontinuity (e.g. foreground pillar -> background) stand
+  // almost vertical to the image plane; their texture gets smeared over many pixels, so the
+  // wider they are on screen the *smaller* the per-pixel depth gradient becomes. The facet
+  // normal's Z component does not have that blind spot.
+  vec3 facetN = normalize(cross(dFdx(vWorldPos), dFdy(vWorldPos)));
+  float sheet = 1.0 - smoothstep(0.14, 0.38, abs(facetN.z));
+  float stretchMask = mix(1.0, 0.05, sheet);
 
   // Decode tangent-space normal
   vec3 nTex = rawNormal * 2.0 - 1.0;
@@ -438,7 +446,9 @@ void main() {
   if (uRevealMode >= 1 && uRevealMode <= 3) {
     if (screenX > uSplitX) {
       if (uRevealMode == 1) {
-        outCol = srgbAlbedo;
+        // Unlit albedo bypasses the lit-path mask; smooth depth/normal ramps look
+        // better unmasked (masking them exposes the mesh grid as jagged dark steps)
+        outCol = srgbAlbedo * stretchMask;
       } else if (uRevealMode == 2) {
         outCol = depthColorRamp(depth);
       } else {
@@ -453,7 +463,7 @@ void main() {
     outCol += seamCol * seamGlow;
   } else if (uRevealMode == 4) {
     if (screenX < 0.25) {
-      outCol = srgbAlbedo;
+      outCol = srgbAlbedo * stretchMask;
     } else if (screenX < 0.50) {
       outCol = depthColorRamp(depth);
     } else if (screenX < 0.75) {
