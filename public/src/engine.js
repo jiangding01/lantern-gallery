@@ -1,4 +1,4 @@
-import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=4";
+import { VERTEX_SHADER, FRAGMENT_SHADER } from "./shaders.js?v=6";
 
 function createPerspective(fovRad, aspect, near, far) {
   const f = 1.0 / Math.tan(fovRad / 2);
@@ -55,7 +55,11 @@ export class RelightEngine {
 
     this.program = this._buildProgram(VERTEX_SHADER, FRAGMENT_SHADER);
     this._cacheUniforms();
-    this._buildGeometry(320, 180);
+    // Dense mesh for the relief surface: depth-gap facets (and their dark notches) follow the grid,
+    // so a finer grid halves the stair-steps along figure silhouettes. The point cloud keeps its own
+    // 320×180 grid (58,101 particles) so its look, cost and on-screen copy stay unchanged.
+    this.mesh = this._buildGeometry(640, 360, true);
+    this.points = this._buildGeometry(320, 180, false);
 
     // Active bound texture triplet
     this.textures = {
@@ -172,7 +176,7 @@ export class RelightEngine {
     }
   }
 
-  _buildGeometry(cols, rows) {
+  _buildGeometry(cols, rows, withIndices) {
     const { gl, program } = this;
     const vertCount = (cols + 1) * (rows + 1);
     const uvs = new Float32Array(vertCount * 2);
@@ -185,30 +189,8 @@ export class RelightEngine {
       }
     }
 
-    const triCount = cols * rows * 2;
-    const indices = new Uint32Array(triCount * 3);
-    let idx = 0;
-    const stride = cols + 1;
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const a = y * stride + x;
-        const b = a + 1;
-        const c = a + stride;
-        const d = c + 1;
-        indices[idx++] = a;
-        indices[idx++] = c;
-        indices[idx++] = b;
-        indices[idx++] = b;
-        indices[idx++] = c;
-        indices[idx++] = d;
-      }
-    }
-
-    this.vertCount = vertCount;
-    this.indexCount = indices.length;
-
-    this.vao = gl.createVertexArray();
-    gl.bindVertexArray(this.vao);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
 
     const vbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -218,11 +200,33 @@ export class RelightEngine {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
-    const ibo = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    let indexCount = 0;
+    if (withIndices) {
+      const indices = new Uint32Array(cols * rows * 6);
+      let idx = 0;
+      const stride = cols + 1;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const a = y * stride + x;
+          const b = a + 1;
+          const c = a + stride;
+          const d = c + 1;
+          indices[idx++] = a;
+          indices[idx++] = c;
+          indices[idx++] = b;
+          indices[idx++] = b;
+          indices[idx++] = c;
+          indices[idx++] = d;
+        }
+      }
+      indexCount = indices.length;
+      const ibo = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    }
 
     gl.bindVertexArray(null);
+    return { vao, vertCount, indexCount };
   }
 
   _createPlaceholderTex(rgba) {
@@ -681,11 +685,12 @@ export class RelightEngine {
     gl.bindTexture(gl.TEXTURE_2D, this.textures.normal);
     gl.uniform1i(u.uNormalMap, 2);
 
-    gl.bindVertexArray(this.vao);
     if (state.isPoints) {
-      gl.drawArrays(gl.POINTS, 0, this.vertCount);
+      gl.bindVertexArray(this.points.vao);
+      gl.drawArrays(gl.POINTS, 0, this.points.vertCount);
     } else {
-      gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_INT, 0);
+      gl.bindVertexArray(this.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, this.mesh.indexCount, gl.UNSIGNED_INT, 0);
     }
     gl.bindVertexArray(null);
   }
