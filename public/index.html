@@ -18,9 +18,9 @@
   <meta name="twitter:description" content="单张 2D 静图 + Depth & Normal Map，WebGL2 实时重打光与 3D 深度环绕。" />
   <meta name="twitter:image" content="https://lantern.xxcode.cc/og-cover.jpg?v=2" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090d'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23f2c166' fill-opacity='0.22'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23f2c166'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@500;600&display=swap" rel="stylesheet" />
+  <!-- Self-hosted OFL font subsets (see scripts/subset_fonts.py); no third-party font CDN -->
+  <link rel="preload" href="./fonts/lxgw-wenkai-regular.woff2?v=1" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/lxgw-wenkai-medium.woff2?v=1" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
@@ -101,6 +101,7 @@
   <aside id="hud-bottom" class="hud-bottom">
     <div class="dock-row primary-row">
       <!-- Lighting Presets -->
+      <span class="group-label" aria-hidden="true">光影</span>
       <div class="control-group" id="light-presets" role="group" aria-label="光影剧本">
         <button data-preset="lantern" class="seg-btn active" title="暖琥珀暗室提灯">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3"/><path d="M9 5h6"/><path d="M8 9c0-2.2 1.8-4 4-4s4 1.8 4 4v5c0 2.2-1.8 4-4 4s-4-1.8-4-4V9z"/><path d="M12 10.5c.8 1.2 1.2 2 1.2 2.8a1.2 1.2 0 1 1-2.4 0c0-.8.4-1.6 1.2-2.8z"/><path d="M9 21h6"/></svg>
@@ -123,6 +124,7 @@
       <span class="dock-sep" aria-hidden="true"></span>
 
       <!-- Geometry Mode -->
+      <span class="group-label" aria-hidden="true">形态</span>
       <div class="control-group" id="render-modes" role="group" aria-label="3D 形态">
         <button data-mode="mesh" class="seg-btn active" title="320×180 立体深度位移网格">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
@@ -137,12 +139,13 @@
       <span class="dock-sep" aria-hidden="true"></span>
 
       <!-- X-Ray Reveal Mode -->
+      <span class="group-label" aria-hidden="true">揭秘</span>
       <div class="control-group" id="reveal-modes" role="group" aria-label="X-Ray 揭秘">
-        <button data-reveal="0" class="seg-btn active">成品</button>
-        <button data-reveal="1" class="seg-btn">原图</button>
-        <button data-reveal="2" class="seg-btn">深度</button>
-        <button data-reveal="3" class="seg-btn">法线</button>
-        <button data-reveal="4" class="seg-btn">四通道</button>
+        <button data-reveal="0" class="seg-btn active" title="实时 3D 重打光成品">成品</button>
+        <button data-reveal="1" class="seg-btn" title="与原始 2D 图左右对比，拖动分割线">原图</button>
+        <button data-reveal="2" class="seg-btn" title="与深度图（Depth Map）左右对比">深度</button>
+        <button data-reveal="3" class="seg-btn" title="与法线图（Normal Map）左右对比">法线</button>
+        <button data-reveal="4" class="seg-btn" title="原图 / 深度 / 法线 / 重打光 四通道同屏">四通道</button>
       </div>
 
       <span class="dock-sep" aria-hidden="true"></span>
@@ -197,7 +200,7 @@
     </div>
 
     <div class="dock-hint" id="dock-hint">
-      移动照明 · 拖拽 3D 环绕 · 滚轮缩放 · 双击复位 · <kbd>1-3</kbd> 换展品 <kbd>Space</kbd> 运镜 <kbd>H</kbd> 隐 UI
+      移动鼠标提灯 · 拖拽 3D 环绕 · 滚轮缩放 · 双击复位 · <kbd>1-3</kbd> 换展品 <kbd>Space</kbd> 运镜 <kbd>H</kbd> 隐藏界面
     </div>
   </aside>
 

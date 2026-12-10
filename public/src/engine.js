@@ -630,9 +630,16 @@ export class RelightEngine {
     const camY = r * Math.sin(effPitch);
     const camZ = r * Math.cos(effYaw) * Math.cos(effPitch);
 
-    const baseFov = canvasAspect < state.aspect
-      ? Math.min(1.16, 0.70 * (state.aspect / Math.max(0.6, canvasAspect)))
-      : 0.70;
+    // Landscape narrower than the artwork: widen FOV to keep the whole piece in frame.
+    // Portrait (phones / tablets upright): "contain" would leave a thin strip between big
+    // black bands, so frame the artwork to ~80% of the screen height and crop the sides
+    // (pinch-out still zooms back to see more).
+    let baseFov = 0.70;
+    if (canvasAspect < 1) {
+      baseFov = 0.88;
+    } else if (canvasAspect < state.aspect) {
+      baseFov = Math.min(1.16, 0.70 * (state.aspect / canvasAspect));
+    }
 
     const proj = createPerspective(baseFov, canvasAspect, 0.1, 30.0);
     const view = createLookAt([camX, camY, camZ], [0, 0, 0.04], [0, 1, 0]);

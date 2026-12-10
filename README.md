@@ -40,6 +40,26 @@ python3 scripts/extract_maps.py --src-dir ./work/gallery
 
 输出为 `public/assets/<scene>-{color,depth,normal}.webp`。替换资产后记得同步提升 `public/src/app.js` 中的 `?v=` 版本号，以绕过一年期的 immutable 缓存。
 
+## 字体（自托管子集）
+
+页面不依赖任何第三方字体 CDN，字体全部以 WOFF2 子集放在 `public/fonts/`（均为 SIL OFL 1.1）：
+
+| 用途 | 字体 |
+|---|---|
+| 中文标题、展品名、字幕 | [霞鹜文楷 LXGW WenKai](https://github.com/lxgw/LxgwWenKai) Regular / Medium |
+| 英文点缀 `LANTERN 3D` | [Cormorant Garamond](https://github.com/CatharsisFonts/Cormorant) SemiBold |
+| 序号、数值、快捷键 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) Regular / Medium |
+| 按钮等界面文字 | 系统字体（苹方 / HarmonyOS Sans / 微软雅黑等），不下载 |
+
+子集只包含 `index.html` 与 `src/*.js` 中出现的字符。**修改页面文案后需重新生成**：从上面三个仓库的 Release 下载原始字体放进同一目录，然后运行：
+
+```bash
+python3 -m pip install fonttools brotli
+python3 scripts/subset_fonts.py --src-dir ~/Downloads/fonts
+```
+
+再把 `public/styles.css` 里字体 URL 的 `?v=` 加 1（`/fonts/*` 是一年期 immutable 缓存）。
+
 ## License
 
-[MIT](LICENSE)
+代码：[MIT](LICENSE)。字体：各自的 SIL OFL 1.1，见 `public/fonts/OFL-*.txt`。
