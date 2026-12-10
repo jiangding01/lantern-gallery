@@ -287,11 +287,6 @@ void main() {
     if (dot(pc, pc) > 0.25) discard;
   }
 
-  vec3 srgbAlbedo = texture(uColorMap, vUv).rgb;
-  vec3 albedo = pow(srgbAlbedo, vec3(2.15));
-  float depth = texture(uDepthMap, vUv).r;
-  vec3 rawNormal = texture(uNormalMap, vUv).rgb;
-
   // Per-pixel depth gradient: only meaningful for point sprites (discard flying pixels below)
   float stretchGrad = length(vec2(dFdx(vDepth), dFdy(vDepth)));
 
@@ -311,12 +306,33 @@ void main() {
   float sMin = jD / max(sMax, 1e-7);
   float nominalPerPx = 2.0 * length(uCamPos - vWorldPos) / (uProj[1][1] * max(uResolution.y, 1.0));
   float stretch = nominalPerPx / max(sMin, 1e-7);
-  float sheet = smoothstep(1.8, 3.6, stretch);
   // Point sprites have constant varyings (zero derivatives); they use the stretchGrad discard instead
-  float stretchMask = uIsPoints == 1 ? 1.0 : mix(1.0, 0.05, sheet);
+  float pointsOff = uIsPoints == 1 ? 0.0 : 1.0;
+  // Smear removal kicks in early so the dimming ramp never shows half-blended streaks
+  float blurMix = pointsOff * smoothstep(1.6, 2.8, stretch);
+  float sheet = pointsOff * smoothstep(1.8, 4.0, stretch);
+  // Wide sheets (a whole pillar-to-wall gap, measured stretch mostly 6-20x) are real occlusion
+  // holes: keep them in shadow. Notches around figures mostly measure 1.6-4x and stay soft.
+  float deepGap = pointsOff * smoothstep(4.0, 7.0, stretch);
+
+  // Soft gap instead of a black hole: on stretched facets swap the smeared texels for a heavily
+  // mip-blurred colour (no streak detail left), flatten the normal map and dim only moderately.
+  // Facet boundaries still follow the mesh grid, but with low contrast small notches around
+  // figures no longer read as jagged black holes.
+  vec3 srgbAlbedo = texture(uColorMap, vUv).rgb;
+  vec3 rawNormal = texture(uNormalMap, vUv).rgb;   // kept unblended for the Normal X-Ray panel
+  vec3 shadeNormal = rawNormal;
+  if (blurMix > 0.0) {
+    vec3 gapColor = textureLod(uColorMap, vUv, 5.0).rgb;
+    srgbAlbedo = mix(srgbAlbedo, gapColor, blurMix);
+    shadeNormal = mix(rawNormal, vec3(0.5, 0.5, 1.0), blurMix);
+  }
+  vec3 albedo = pow(srgbAlbedo, vec3(2.15));
+  float depth = texture(uDepthMap, vUv).r;
+  float stretchMask = mix(1.0, 0.45, sheet) * mix(1.0, 0.3, deepGap);
 
   // Decode tangent-space normal
-  vec3 nTex = rawNormal * 2.0 - 1.0;
+  vec3 nTex = shadeNormal * 2.0 - 1.0;
   if (uFlipNormalY == 1) nTex.y = -nTex.y;
   nTex.xy *= uNormalStrength;
   nTex = normalize(nTex);
