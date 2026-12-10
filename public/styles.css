@@ -90,7 +90,7 @@ body {
   cursor: crosshair;
 }
 
-/* Recording renders a fixed 1920x1080 buffer: letterbox it instead of stretching */
+/* Recording renders a fixed buffer (1920x1080, or 1080x1920 with ?reel=portrait): letterbox it instead of stretching */
 body.recording-fixed #gl-canvas {
   object-fit: contain;
   background: #000;

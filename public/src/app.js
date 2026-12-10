@@ -1,4 +1,4 @@
-import { RelightEngine } from "./engine.js?v=8";
+import { RelightEngine, PORTRAIT_REEL_DURATION } from "./engine.js?v=9";
 
 const ARTWORKS = [
   {
@@ -95,6 +95,8 @@ let recordedChunks = [];
 let recordTimer = null;
 let recordStartTs = 0;
 let recordStarting = false; // guards double-clicks while artworks preload
+// Hidden switch for the vertical social cut: ?reel=portrait makes 录制 capture the 9:16 reel at 1080×1920
+const PORTRAIT_REEL = new URLSearchParams(location.search).get("reel") === "portrait";
 
 // Build Minimal Underline Artwork Tabs
 ARTWORKS.forEach((art, idx) => {
@@ -397,13 +399,14 @@ btnFlash.addEventListener("click", () => engine.triggerLightning());
 
 // Cinema Tour Modes ("single" or "reel")
 async function startCinema(mode = "single", loop = true) {
-  if (mode === "reel") {
+  if (mode !== "single") {
     await ensureAllPreloaded();
   }
   document.body.classList.add("hud-hidden");
   cinemaExit.classList.remove("hidden");
+  const recLabel = mode === "portrait" ? `竖屏短片 (${Math.round(PORTRAIT_REEL_DURATION)}s 自动保存)` : "三连大片 (21s 自动保存)";
   cinemaExitText.innerHTML = recorder
-    ? `正在录制 60 FPS 三连大片 (21s 自动保存) · 点击此处或按 <kbd>Esc</kbd> 提前结束`
+    ? `正在录制 60 FPS ${recLabel} · 点击此处或按 <kbd>Esc</kbd> 提前结束`
     : `${mode === "reel" ? "三连大片混剪播放中" : "单件运镜播放中"} · 点击此处或按 <kbd>Space</kbd> / <kbd>Esc</kbd> 退出`;
 
   engine.startCinemaTour({
@@ -470,8 +473,8 @@ async function startRecording() {
   recordStarting = true;
   try {
     await ensureAllPreloaded();
-    // Record a standard 16:9 1080p frame whatever the window size or DPR (the preview letterboxes)
-    engine.setRenderSize({ width: 1920, height: 1080 });
+    // Record a fixed 1080p frame whatever the window size or DPR (the preview letterboxes)
+    engine.setRenderSize(PORTRAIT_REEL ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 });
     document.body.classList.add("recording-fixed");
     beginRecorder();
   } catch (err) {
@@ -483,7 +486,7 @@ async function startRecording() {
   } finally {
     recordStarting = false;
   }
-  await startCinema("reel", false);
+  await startCinema(PORTRAIT_REEL ? "portrait" : "reel", false);
 }
 
 function beginRecorder() {
