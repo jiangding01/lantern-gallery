@@ -2,13 +2,13 @@
 
 单张 2D 静图，零 3D 建模，直接在浏览器里实现 **60 FPS 实时重打光、动态投影、3D 环绕、四通道 X-Ray 拆解与 58,101 粒子发光点云**。
 
-在线体验：<https://lantern.xxcode.cc>
+在线体验：<https://lantern.xxcode.cc> · 更新日志：[CHANGELOG.md](CHANGELOG.md)
 
 ![提灯夜游 · LANTERN 3D](public/og-cover.jpg)
 
 ## 技术亮点
 
-- **零依赖原生 WebGL2 引擎**：`320×180` 高密深度位移网格 + 14 步屏幕空间射线步进自阴影 + Cavity AO 凹缝环境光遮蔽 + 空气微尘光束。
+- **零依赖原生 WebGL2 引擎**：`640×360` 高密深度位移网格（点云为 `320×180`） + 14 步屏幕空间射线步进自阴影 + Cavity AO 凹缝环境光遮蔽 + 空气微尘光束。
 - **跨模型资产管线**：高质量 2D 母图 + Nano Banana 3 像素级 1:1 对齐 2K Depth Map & OpenGL Tangent-Space Normal Map。
 - **4 套电影光影剧本**：提灯夜游 / 赛博双色 / 日照移影 / 雷雨惊蛰。
 - **一键出片工具**：内置 21 秒「三连大片」自动混剪运镜与 60 FPS Canvas 内录视频（`MediaRecorder`）。

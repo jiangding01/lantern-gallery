@@ -472,12 +472,17 @@ body.hud-hidden .artwork-plaque {
 
 /* Reveal Legend Badge */
 .reveal-badge {
+  /* left/right + auto margins (not left:50% + translate): fit-content may then use the full
+     viewport width instead of half of it, so the label doesn't wrap into 3 lines on phones */
   position: fixed;
   top: 66px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
   z-index: 18;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 9px;
   padding: 5px 14px;
@@ -499,6 +504,12 @@ body.hud-hidden .reveal-badge {
   opacity: 0;
 }
 
+.reveal-badge .badge-left,
+.reveal-badge .badge-sep {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .reveal-badge .badge-left {
   color: var(--gold);
   font-weight: 500;
@@ -514,10 +525,15 @@ body.hud-hidden .reveal-badge {
 
 /* Cinema Exit Toast */
 .cinema-exit {
+  /* Same centering as .reveal-badge: left:50% would cap the toast at half the viewport */
   position: fixed;
   bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  text-align: center;
   z-index: 25;
   padding: 6px 15px;
   border-radius: 999px;
